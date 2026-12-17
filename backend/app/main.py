@@ -25,6 +25,7 @@ from app.api.dashboard import router as dashboard_router
 from app.api.orders import router as orders_router
 from app.api.money import router as money_router
 from app.api.integrations import router as integrations_router
+from app.api.shopify_oauth import router as shopify_oauth_router
 from app.api.events import router as events_router
 from app.api.webhooks import router as webhooks_router
 from app.api.admin import router as admin_router
@@ -93,6 +94,7 @@ app.include_router(dashboard_router)
 app.include_router(orders_router)
 app.include_router(money_router)
 app.include_router(integrations_router)
+app.include_router(shopify_oauth_router)
 app.include_router(events_router)
 app.include_router(webhooks_router)
 app.include_router(admin_router)
