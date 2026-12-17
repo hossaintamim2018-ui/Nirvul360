@@ -66,6 +66,24 @@ export function IntegrationsModal({ isOpen, onClose, user, onSuccess }: Integrat
     }
   };
 
+  // Shopify removed the legacy "Reveal Admin API access token" flow, so a new
+  // store has no token to paste. We send the merchant to Shopify to approve
+  // instead, and exchange the code for a token on the server.
+  const handleConnectShopify = async () => {
+    if (isBlocked) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const shop = encodeURIComponent(storeUrl.trim());
+      const res = await api.get(`/api/integrations/shopify/install?shop=${shop}`);
+      if (!res?.authorize_url) throw new Error('Could not start the Shopify connection');
+      window.location.href = res.authorize_url;
+    } catch (err: any) {
+      setError(err.message || 'Failed to start the Shopify connection');
+      setLoading(false);
+    }
+  };
+
   const handlePullStoreInventory = async () => {
     if (isBlocked) return;
     setStorePulling(true);
@@ -252,10 +270,12 @@ export function IntegrationsModal({ isOpen, onClose, user, onSuccess }: Integrat
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#025033] mb-1">Store Website URL</label>
+                <label className="block text-xs font-semibold text-[#025033] mb-1">
+                  {storePlatform === 'shopify' ? 'Your Shopify store address' : 'Store Website URL'}
+                </label>
                 <input
                   type="text"
-                  placeholder="https://myshop.com or https://myshop.myshopify.com"
+                  placeholder={storePlatform === 'shopify' ? 'your-store.myshopify.com' : 'https://myshop.com'}
                   value={storeUrl}
                   onChange={(e) => setStoreUrl(e.target.value)}
                   disabled={isBlocked}
@@ -264,20 +284,38 @@ export function IntegrationsModal({ isOpen, onClose, user, onSuccess }: Integrat
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#025033] mb-1">
-                  {storePlatform === 'shopify' ? 'Admin Access Token' : 'API Key / Consumer Key'}
-                </label>
-                <input
-                  type="text"
-                  placeholder={storePlatform === 'wordpress' ? 'ck_live_...' : 'API Key / Token'}
-                  value={storeApiKey}
-                  onChange={(e) => setStoreApiKey(e.target.value)}
-                  disabled={isBlocked}
-                  required
-                  className="w-full bg-[#FAFCF9] border border-[#E5EAE7] rounded-xl px-3 py-2 text-xs font-mono text-[#025033] focus:outline-none focus:border-[#025033]"
-                />
-              </div>
+              {storePlatform === 'shopify' ? (
+                <div className="p-3 bg-[#FAFCF9] border border-[#CAE4D8] rounded-xl flex flex-col gap-2">
+                  <span className="text-xs font-bold text-[#025033]">No access token needed</span>
+                  <span className="text-[10px] text-[#3A8067] leading-relaxed">
+                    Shopify no longer issues a token to paste. Press Connect, approve Nirvul360 on
+                    Shopify, and your orders start arriving. We ask for read-only access.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleConnectShopify}
+                    disabled={isBlocked || loading || !storeUrl.trim()}
+                    className="mt-1 w-full py-2.5 rounded-xl bg-[#025033] text-[#FFFFFF] text-xs font-bold disabled:opacity-50"
+                  >
+                    {loading ? 'Opening Shopify…' : 'Connect with Shopify'}
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-semibold text-[#025033] mb-1">
+                    API Key / Consumer Key
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={storePlatform === 'wordpress' ? 'ck_live_...' : 'API Key / Token'}
+                    value={storeApiKey}
+                    onChange={(e) => setStoreApiKey(e.target.value)}
+                    disabled={isBlocked}
+                    required
+                    className="w-full bg-[#FAFCF9] border border-[#E5EAE7] rounded-xl px-3 py-2 text-xs font-mono text-[#025033] focus:outline-none focus:border-[#025033]"
+                  />
+                </div>
+              )}
 
               {storePlatform !== 'shopify' && (
                 <div>
@@ -312,6 +350,7 @@ export function IntegrationsModal({ isOpen, onClose, user, onSuccess }: Integrat
               </div>
 
               <div className="pt-2 flex items-center gap-2">
+                {storePlatform !== 'shopify' && (
                 <button
                   type="submit"
                   disabled={isBlocked || loading}
@@ -324,6 +363,7 @@ export function IntegrationsModal({ isOpen, onClose, user, onSuccess }: Integrat
                   {isBlocked ? <LockIcon className="w-3.5 h-3.5" /> : null}
                   <span>{loading ? 'Connecting...' : 'Connect Store'}</span>
                 </button>
+                )}
                 <button
                   type="button"
                   onClick={handlePullStoreInventory}
